@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 额度管理器</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --surface: #181b22;
+  --surface-2: #20242d;
+  --border: #2c313c;
+  --text: #e6e8eb;
+  --muted: #a3aab5;
+  --accent: #6ea8fe;
+  --relay: #c58af9;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #f87171;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+header, main, #advice, #toast, #storage-warning { max-width: 1100px; margin-left: auto; margin-right: auto; }
+header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 20px 16px 12px;
+}
+h1 { margin: 0; font-size: 22px; }
+h2 { margin: 0 0 12px; font-size: 16px; color: var(--muted); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+button, .btn {
+  display: inline-block; font: inherit; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 14px; cursor: pointer;
+}
+button:hover, .btn:hover { border-color: var(--accent); }
+button:focus-visible, .btn:focus-within, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+button.primary { background: var(--accent); color: #0f1115; border-color: var(--accent); font-weight: 600; }
+button.danger { color: var(--danger); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.banner {
+  margin-top: 4px; margin-bottom: 8px; padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px;
+  width: calc(100% - 32px);
+}
+.banner:empty { display: none; }
+.warning-bar {
+  width: calc(100% - 32px); margin-bottom: 8px; padding: 10px 16px; border-radius: 8px;
+  color: var(--warn); background: rgba(251, 191, 36, .12); border: 1px solid var(--warn);
+}
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20;
+  max-width: min(90vw, 560px); padding: 10px 16px; border-radius: 8px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .5);
+}
+.toast[hidden] { display: none; }
+.toast.error { border-color: var(--danger); color: var(--danger); }
+.toast.ok { border-color: var(--ok); color: var(--ok); }
+main { padding: 8px 16px 40px; }
+main section { margin-top: 20px; }
+main section[hidden] { display: none; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.card {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+}
+.card.relay { border-top: 3px solid var(--relay); }
+.card.expired { opacity: .75; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.card-title { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.source { font-size: 12px; padding: 1px 8px; border-radius: 999px; color: var(--accent); border: 1px solid var(--accent); }
+.source.relay { color: var(--relay); border-color: var(--relay); }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge {
+  font-size: 12px; padding: 1px 8px; border-radius: 6px; color: var(--muted);
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.badge.warn { color: var(--warn); background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .4); }
+.badge.danger { color: var(--danger); background: rgba(248, 113, 113, .12); border-color: rgba(248, 113, 113, .4); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat-label { display: block; font-size: 12px; color: var(--muted); }
+.stat-value { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.progress { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.progress > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.progress.high > span { background: var(--danger); }
+.expiry { font-size: 13px; color: var(--muted); }
+.countdown { font-weight: 600; color: var(--text); }
+.note { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
+.card-actions input[type="number"], .card-actions input[type="text"] { width: 90px; }
+.card-error { color: var(--danger); font-size: 13px; width: 100%; }
+input, select, textarea {
+  font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 8px; max-width: 100%;
+}
+dialog {
+  width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto;
+  padding: 20px; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 12px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .65); }
+dialog h2 { color: var(--text); font-size: 18px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+.field > label, .field > .label { font-size: 13px; color: var(--muted); }
+.inline { display: flex; align-items: center; gap: 8px; }
+.inline input[type="text"], .inline input[type="number"] { flex: 1; min-width: 0; }
+.check { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.field[hidden] { display: none; }
+.form-error { min-height: 1.5em; margin-top: 12px; color: var(--danger); font-size: 14px; white-space: pre-line; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+@media (max-width: 639.98px) {
+  .grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  header { flex-direction: column; align-items: stretch; }
+  .actions > * { flex: 1 1 auto; text-align: center; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI 额度管理器</h1>
+  <div class="actions">
+    <button type="button" id="btn-add" class="primary">新增额度</button>
+    <button type="button" id="btn-export">导出 JSON</button>
+    <label class="btn">导入 JSON<input type="file" id="file-import" accept=".json,application/json" hidden></label>
+  </div>
+</header>
+<div id="advice" class="banner" role="status" aria-live="polite"></div>
+<div id="storage-warning" class="warning-bar" role="alert" hidden>本地存储不可用，刷新后修改会丢失，请先导出备份</div>
+<div id="toast" class="toast" role="alert" hidden></div>
+<main>
+  <section id="section-main">
+    <h2>主额度</h2>
+    <div id="grid-main" class="grid"></div>
+  </section>
+  <section id="section-daily">
+    <h2>每日重置</h2>
+    <div id="grid-daily" class="grid"></div>
+  </section>
+</main>
+<dialog id="form-dialog" aria-labelledby="form-title">
+  <form id="item-form" method="dialog" novalidate>
+    <h2 id="form-title">新增额度</h2>
+    <div class="form-grid">
+      <div class="field wide">
+        <label for="f-name">名称</label>
+        <input type="text" id="f-name" name="name" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="f-source">来源</label>
+        <select id="f-source" name="source">
+          <option value="official">官方</option>
+          <option value="relay">第三方中转</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-unit">单位</label>
+        <input type="text" id="f-unit" name="unit" autocomplete="off" placeholder="如 credits、美元">
+      </div>
+      <div class="field">
+        <label for="f-total">总额</label>
+        <div class="inline">
+          <input type="text" id="f-total" name="total" inputmode="decimal" autocomplete="off">
+          <label class="check"><input type="checkbox" id="f-total-unknown" name="totalUnknown">总额未知</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-used">已用</label>
+        <div class="inline">
+          <input type="text" id="f-used" name="used" inputmode="decimal" autocomplete="off">
+          <label class="check"><input type="checkbox" id="f-used-unknown" name="usedUnknown">已用未知</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-reset-type">重置规则</label>
+        <select id="f-reset-type" name="resetType">
+          <option value="none">不重置</option>
+          <option value="monthly">每月重置</option>
+          <option value="daily">每日重置</option>
+        </select>
+      </div>
+      <div class="field" id="field-reset-day" hidden>
+        <label for="f-reset-day">每月重置日（1–31）</label>
+        <input type="text" id="f-reset-day" name="resetDay" inputmode="numeric" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="f-expires">过期时间</label>
+        <input type="datetime-local" id="f-expires" name="expiresAt">
+      </div>
+      <div class="field">
+        <label for="f-timezone">时区（留空为本地时间）</label>
+        <input type="text" id="f-timezone" name="timeZone" list="tz-list" autocomplete="off" placeholder="如 Asia/Shanghai">
+        <datalist id="tz-list">
+          <option value="Asia/Shanghai"></option>
+          <option value="America/Los_Angeles"></option>
+          <option value="America/New_York"></option>
+          <option value="Europe/London"></option>
+          <option value="UTC"></option>
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="f-status">状态</label>
+        <input type="text" id="f-status" name="status" autocomplete="off" placeholder="如 待接入">
+      </div>
+      <div class="field wide">
+        <label for="f-note">备注</label>
+        <textarea id="f-note" name="note" rows="2"></textarea>
+      </div>
+      <div class="field wide">
+        <label class="check"><input type="checkbox" id="f-unstable" name="unstable">不稳定</label>
+      </div>
+    </div>
+    <div class="form-error" role="alert" aria-live="assertive"></div>
+    <div class="form-actions">
+      <button type="button" id="btn-cancel">取消</button>
+      <button type="submit" id="btn-save" class="primary">保存</button>
+    </div>
+  </form>
+</dialog>
+<script id="quota-core">
+(function () {
+  'use strict';
+  // QuotaCore: 纯函数，不访问 DOM、localStorage 或 Date.now()
+
+  // ---- 常量 ----
+  const STORAGE_KEY = 'aiQuotaManager.v1';
+  const SCHEMA_VERSION = 1;
+  const SOON_MS = 7 * 24 * 3600 * 1000;
+  const BEIJING_TZ = 'Asia/Shanghai';
+  const ITEM_FIELDS = ['id', 'name', 'source', 'unit', 'total', 'used', 'resetType',
+    'resetDay', 'expiresAt', 'timeZone', 'status', 'note', 'unstable'];
+  const FORBIDDEN_SUBSTRINGS = ['key', 'secret', 'token', 'apikey', 'api_key', 'password'];
+  const RESET_TYPES = ['none', 'monthly', 'daily'];
+
+  // ---- 工具 ----
+  function round2(x) {
+    return Math.round((x + Number.EPSILON) * 100) / 100;
+  }
+
+  function isForbiddenKey(name) {
+    const n = String(name).toLowerCase();
+    return FORBIDDEN_SUBSTRINGS.some(function (s) { return n.includes(s); });
+  }
+
+  function isValidTimeZone(tz) {
+    if (typeof tz !== 'string' || tz === '') return false;
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: tz });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // ---- 清洗 ----
+  function cleanString(x) { return typeof x === 'string' ? x : ''; }
+  function cleanNumber(x) { return typeof x === 'number' && Number.isFinite(x) ? x : null; }
+
+  function cleanExpiresAt(x) {
+    if (typeof x !== 'string') return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(x);
+    if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3], h = +m[4], mi = +m[5];
+    const t = new Date(Date.UTC(y, mo - 1, d, h, mi));
+    // 往返检查，排除 2月30日、25:00 等非法值
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d ||
+        t.getUTCHours() !== h || t.getUTCMinutes() !== mi) return null;
+    return x;
+  }
+
+  function sanitizeItem(raw) {
+    const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    const resetType = RESET_TYPES.includes(r.resetType) ? r.resetType : 'none';
+    let resetDay = (Number.isInteger(r.resetDay) && r.resetDay >= 1 && r.resetDay <= 31)
+      ? r.resetDay : null;
+    if (resetDay === null && resetType === 'monthly') resetDay = 1;
+    return {
+      id: cleanString(r.id),
+      name: cleanString(r.name),
+      source: r.source === 'relay' ? 'relay' : 'official',
+      unit: cleanString(r.unit),
+      total: cleanNumber(r.total),
+      used: cleanNumber(r.used),
+      resetType: resetType,
+      resetDay: resetDay,
+      expiresAt: cleanExpiresAt(r.expiresAt),
+      timeZone: isValidTimeZone(r.timeZone) ? r.timeZone : null,
+      status: cleanString(r.status),
+      note: cleanString(r.note),
+      unstable: Boolean(r.unstable)
+    };
+  }
+
+  function sanitizeItems(list) {
+    return Array.isArray(list) ? list.map(sanitizeItem) : [];
+  }
+
+  // ---- 时区 ----
+  function localTimeZone() {
+    return new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  }
+
+  const fmtCache = Object.create(null);
+  function getFormatter(tz) {
+    if (fmtCache[tz]) return fmtCache[tz];
+    const f = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    fmtCache[tz] = f;
+    return f;
+  }
+
+  // 返回 timeZone 在 utcMs 时刻相对 UTC 的偏移（毫秒）；null/无效时区回退本地时区
+  function tzOffsetMs(utcMs, timeZone) {
+    const sec = Math.floor(utcMs / 1000) * 1000;
+    let parts;
+    try {
+      parts = getFormatter(timeZone || localTimeZone()).formatToParts(sec);
+    } catch (e) {
+      if (!e || e.name !== 'RangeError') throw e;
+      parts = getFormatter(localTimeZone()).formatToParts(sec);
+    }
+    const v = {};
+    for (const p of parts) if (p.type !== 'literal') v[p.type] = parseInt(p.value, 10);
+    const hour = v.hour === 24 ? 0 : v.hour;
+    return Date.UTC(v.year, v.month - 1, v.day, hour, v.minute, v.second) - sec;
+  }
+
+  // wall: {y,mo,d,h,mi}；两次迭代处理夏令时
+  function zonedWallTimeToUtc(wall, timeZone) {
+    const guess = Date.UTC(wall.y, wall.mo - 1, wall.d, wall.h, wall.mi);
+    const off1 = tzOffsetMs(guess, timeZone);
+    let t = guess - off1;
+    const off2 = tzOffsetMs(t, timeZone);
+    if (off2 !== off1) t = guess - off2;
+    return t;
+  }
+
+  function utcToZonedWallTime(utcMs, timeZone) {
+    const d = new Date(utcMs + tzOffsetMs(utcMs, timeZone));
+    return {
+      y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(),
+      h: d.getUTCHours(), mi: d.getUTCMinutes()
+    };
+  }
+
+  function parseWallTime(isoLocal) {
+    if (typeof isoLocal !== 'string') return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(isoLocal);
+    if (!m) return null;
+    const w = { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5] };
+    const t = new Date(Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi));
+    if (t.getUTCFullYear() !== w.y || t.getUTCMonth() !== w.mo - 1 || t.getUTCDate() !== w.d ||
+        t.getUTCHours() !== w.h || t.getUTCMinutes() !== w.mi) return null;
+    return w;
+  }
+
+  function pad(n, len) { return String(n).padStart(len, '0'); }
+
+  function formatInZone(utcMs, timeZone) {
+    const w = utcToZonedWallTime(utcMs, timeZone);
+    return pad(w.y, 4) + '-' + pad(w.mo, 2) + '-' + pad(w.d, 2) + ' ' +
+      pad(w.h, 2) + ':' + pad(w.mi, 2);
+  }
+
+  // mo 为 1-12
+  function daysInMonth(y, mo) {
+    return new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  }
+
+  // ---- 额度计算 ----
+  function remaining(item) {
+    if (item.total === null || item.total === undefined) return null;
+    const used = (item.used === null || item.used === undefined) ? 0 : item.used;
+    return round2(item.total - used);
+  }
+
+  function progressRatio(item) {
+    if (typeof item.total !== 'number' || !(item.total > 0)) return null;
+    const used = (item.used === null || item.used === undefined) ? 0 : item.used;
+    return Math.min(1, Math.max(0, used / item.total));
+  }
+
+  // 返回 nowMs 之后第一个重置日 00:00（timeZone 墙钟）的 UTC 毫秒；resetDay 超过当月天数取月末
+  function nextMonthlyReset(nowMs, resetDay, timeZone) {
+    const w = utcToZonedWallTime(nowMs, timeZone);
+    let y = w.y, mo = w.mo;
+    for (let i = 0; i < 2; i++) {
+      const day = Math.min(resetDay, daysInMonth(y, mo));
+      const c = zonedWallTimeToUtc({ y: y, mo: mo, d: day, h: 0, mi: 0 }, timeZone);
+      if (c > nowMs) return c;
+      mo += 1;
+      if (mo > 12) { mo = 1; y += 1; }
+    }
+    // 理论上不可达：下个月的候选必然晚于 now
+    const day = Math.min(resetDay, daysInMonth(y, mo));
+    return zonedWallTimeToUtc({ y: y, mo: mo, d: day, h: 0, mi: 0 }, timeZone);
+  }
+
+  function effectiveExpiryMs(item, nowMs) {
+    if (item.resetType === 'monthly') {
+      return nextMonthlyReset(nowMs, item.resetDay || 1, item.timeZone);
+    }
+    if (item.expiresAt === null || item.expiresAt === undefined) return null;
+    const wall = parseWallTime(item.expiresAt);
+    if (!wall) return null;
+    return zonedWallTimeToUtc(wall, item.timeZone);
+  }
+
+  function expiryState(expiryMs, nowMs) {
+    if (expiryMs === null || expiryMs === undefined) return 'unknown';
+    const diff = expiryMs - nowMs;
+    if (diff <= 0) return 'expired';
+    if (diff < SOON_MS) return 'soon';
+    return 'normal';
+  }
+
+  function formatCountdown(ms) {
+    const t = Math.max(0, ms);
+    const d = Math.floor(t / 86400000);
+    const h = Math.floor((t % 86400000) / 3600000);
+    const m = Math.floor((t % 3600000) / 60000);
+    return d + '天' + h + '小时' + m + '分';
+  }
+
+  // ---- 排序与分组 ----
+  function compareItems(a, b, nowMs) {
+    const rank = function (s) { return s === 'relay' ? 0 : 1; };
+    if (rank(a.source) !== rank(b.source)) return rank(a.source) - rank(b.source);
+    const ea = effectiveExpiryMs(a, nowMs);
+    const eb = effectiveExpiryMs(b, nowMs);
+    if (ea !== eb) {
+      if (ea === null) return 1;
+      if (eb === null) return -1;
+      return ea - eb;
+    }
+    return String(a.name).localeCompare(String(b.name), 'zh-CN') ||
+      String(a.id).localeCompare(String(b.id));
+  }
+
+  function groupAndSort(items, nowMs) {
+    const main = [];
+    const daily = [];
+    items.forEach(function (it) {
+      (it.resetType === 'daily' ? daily : main).push(it);
+    });
+    const cmp = function (a, b) { return compareItems(a, b, nowMs); };
+    return { main: main.slice().sort(cmp), daily: daily.slice().sort(cmp) };
+  }
+
+  // ---- 卡片视图模型 ----
+  function numText(x) { return String(Number(round2(x))); }
+
+  function withUnit(text, unit) {
+    const u = typeof unit === 'string' ? unit.trim() : '';
+    return u ? text + ' ' + u : text;
+  }
+
+  function buildCardModel(item, nowMs) {
+    const hasTotal = item.total !== null && item.total !== undefined;
+    const usedUnknown = item.used === null || item.used === undefined;
+    const rem = remaining(item);
+    const expiryMs = effectiveExpiryMs(item, nowMs);
+    const state = expiryState(expiryMs, nowMs);
+
+    const expiryLines = [];
+    if (expiryMs !== null) {
+      const hasTz = typeof item.timeZone === 'string' && item.timeZone !== '';
+      const tz = hasTz ? item.timeZone : localTimeZone();
+      const label = hasTz ? item.timeZone : '本地时间';
+      expiryLines.push(formatInZone(expiryMs, hasTz ? item.timeZone : null) +
+        (hasTz ? '（' + label + '）' : '（本地时间）'));
+      if (tz !== BEIJING_TZ) {
+        expiryLines.push('北京时间 ' + formatInZone(expiryMs, BEIJING_TZ));
+      }
+    }
+
+    let countdownText;
+    if (state === 'unknown') countdownText = '过期时间未知';
+    else if (state === 'expired') countdownText = '已过期';
+    else countdownText = '剩余 ' + formatCountdown(expiryMs - nowMs);
+
+    const badges = [];
+    if (state === 'soon') badges.push('快过期');
+    if (typeof item.status === 'string' && item.status !== '') badges.push(item.status);
+    if (item.unstable) badges.push('不稳定');
+    if (item.resetType === 'monthly') badges.push('每月 ' + (item.resetDay || 1) + ' 日重置');
+    if (item.resetType === 'daily') badges.push('每日重置');
+
+    return {
+      id: item.id,
+      name: item.name,
+      sourceLabel: item.source === 'relay' ? '第三方中转' : '官方',
+      totalText: hasTotal ? withUnit(numText(item.total), item.unit) : '总额未知',
+      usedText: usedUnknown
+        ? withUnit('0（未知）', item.unit)
+        : withUnit(numText(item.used), item.unit),
+      remainingText: rem === null ? '未知' : withUnit(numText(rem), item.unit),
+      progress: progressRatio(item),
+      expiryLines: expiryLines,
+      countdownText: countdownText,
+      badges: badges,
+      note: typeof item.note === 'string' ? item.note : ''
+    };
+  }
+
+  // ---- 今日建议 ----
+  function isAdviceEligible(item, nowMs) {
+    if (item.status === '待接入') return false;
+    if (expiryState(effectiveExpiryMs(item, nowMs), nowMs) === 'expired') return false;
+    const r = remaining(item);
+    return r === null || r > 0;
+  }
+
+  function remainingPhrase(item, nowMs) {
+    const r = remaining(item);
+    let s = '，剩余' + (r === null ? '未知' : ' ' + withUnit(numText(r), item.unit));
+    const e = effectiveExpiryMs(item, nowMs);
+    if (e !== null && e > nowMs) s += '，' + formatCountdown(e - nowMs) + '后过期';
+    return s;
+  }
+
+  function buildAdvice(items, nowMs) {
+    const g = groupAndSort(items, nowMs);
+    const pick = g.main.find(function (it) { return isAdviceEligible(it, nowMs); }) || null;
+    const soonNames = g.main.concat(g.daily)
+      .filter(function (it) { return expiryState(effectiveExpiryMs(it, nowMs), nowMs) === 'soon'; })
+      .map(function (it) { return it.name; });
+    let text = pick
+      ? '今日建议：优先使用「' + pick.name + '」' + remainingPhrase(pick, nowMs)
+      : '暂无可用额度';
+    if (soonNames.length) text += '　⚠ 快过期：' + soonNames.join('、');
+    return { text: text, pickId: pick ? pick.id : null, soonNames: soonNames };
+  }
+
+  // ---- 表单校验 ----
+  const NUMBER_RE = /^\s*-?\d+(\.\d+)?\s*$/;
+
+  function parseNumberText(text) {
+    if (typeof text === 'number') return Number.isFinite(text) ? text : NaN;
+    if (typeof text !== 'string' || !NUMBER_RE.test(text)) return NaN;
+    const n = Number(text);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function parsePositiveNumber(text) {
+    const n = parseNumberText(text);
+    if (Number.isNaN(n) || !(n > 0)) return { ok: false, error: '请输入大于 0 的数字' };
+    return { ok: true, value: n };
+  }
+
+  // raw: { name, source, unit, total, totalUnknown, used, usedUnknown, resetType,
+  //        resetDay, expiresAt, timeZone, status, note, unstable }（均为表单原始值）
+  function validateForm(input) {
+    const raw = (input && typeof input === 'object') ? input : {};
+    const errors = [];
+    const str = function (x) { return typeof x === 'string' ? x.trim() : ''; };
+
+    const name = str(raw.name);
+    if (name === '') errors.push('名称不能为空');
+
+    let total = null;
+    if (!raw.totalUnknown) {
+      const n = parseNumberText(raw.total);
+      if (Number.isNaN(n) || n < 0) errors.push('总额必须是数字');
+      else total = round2(n);
+    }
+
+    let used = null;
+    if (!raw.usedUnknown) {
+      const n = parseNumberText(raw.used);
+      if (Number.isNaN(n) || n < 0) errors.push('已用必须是数字');
+      else used = round2(n);
+    }
+
+    const source = raw.source === 'relay' ? 'relay' : 'official';
+    if (raw.source !== undefined && raw.source !== 'official' && raw.source !== 'relay') {
+      errors.push('来源无效');
+    }
+
+    const resetType = raw.resetType === undefined ? 'none' : raw.resetType;
+    let resetDay = null;
+    if (!RESET_TYPES.includes(resetType)) {
+      errors.push('重置规则无效');
+    } else if (resetType === 'monthly') {
+      const rd = parseNumberText(raw.resetDay);
+      if (Number.isNaN(rd) || !Number.isInteger(rd) || rd < 1 || rd > 31) {
+        errors.push('每月重置日必须是 1–31 的整数');
+      } else {
+        resetDay = rd;
+      }
+    }
+
+    let expiresAt = null;
+    const exp = str(raw.expiresAt);
+    if (exp !== '') {
+      if (parseWallTime(exp) === null) errors.push('过期时间格式无效');
+      else expiresAt = exp;
+    }
+
+    let timeZone = null;
+    const tz = str(raw.timeZone);
+    if (tz !== '') {
+      if (isValidTimeZone(tz)) timeZone = tz;
+      else errors.push('时区无效');
+    }
+
+    if (errors.length) return { ok: false, errors: errors };
+    return {
+      ok: true,
+      value: {
+        name: name,
+        source: source,
+        unit: str(raw.unit),
+        total: total,
+        used: used,
+        resetType: resetType,
+        resetDay: resetDay,
+        expiresAt: expiresAt,
+        timeZone: timeZone,
+        status: str(raw.status),
+        note: str(raw.note),
+        unstable: Boolean(raw.unstable)
+      }
+    };
+  }
+
+  // ---- 数据变更（纯函数，返回新数组/新对象） ----
+  function applyForm(items, value, mode, editId, newId) {
+    const list = Array.isArray(items) ? items : [];
+    if (mode === 'edit') {
+      return list.map(function (it) {
+        return it.id === editId ? Object.assign({}, value, { id: it.id }) : it;
+      });
+    }
+    return list.concat([Object.assign({}, value, { id: newId })]);
+  }
+
+  function removeItem(items, id) {
+    return (Array.isArray(items) ? items : []).filter(function (it) { return it.id !== id; });
+  }
+
+  function logUsage(item, amount) {
+    const used = (typeof item.used === 'number' && Number.isFinite(item.used)) ? item.used : 0;
+    return Object.assign({}, item, { used: round2(used + amount) });
+  }
+
+  // ---- 导出 / 导入 ----
+  function findForbiddenField(value, path) {
+    const base = path || '';
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i++) {
+        const hit = findForbiddenField(value[i], base + '[' + i + ']');
+        if (hit) return hit;
+      }
+    } else if (value && typeof value === 'object') {
+      const keys = Object.keys(value);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const p = base ? base + '.' + k : k;
+        if (isForbiddenKey(k)) return { field: k, path: p };
+        const hit = findForbiddenField(value[k], p);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  }
+
+  function serializeExport(items, nowMs) {
+    return JSON.stringify({
+      app: 'ai-quota-manager',
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt: new Date(nowMs).toISOString(),
+      items: items
+    }, null, 2);
+  }
+
+  // 为缺失 id（空串）的条目分配唯一 id，已有 id 保持不变
+  function assignMissingIds(items) {
+    const used = new Set();
+    items.forEach(function (it) { if (it.id !== '') used.add(it.id); });
+    let n = 0;
+    return items.map(function (it) {
+      if (it.id !== '') return it;
+      let id;
+      do { n += 1; id = 'import-' + n; } while (used.has(id));
+      used.add(id);
+      return Object.assign({}, it, { id: id });
+    });
+  }
+
+  function validateImport(text) {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { return { ok: false, error: '文件不是有效的 JSON' }; }
+    const hit = findForbiddenField(data);
+    if (hit) {
+      return { ok: false, error: '包含禁止的字段「' + hit.field + '」（位置 ' + hit.path + '），已拒绝导入' };
+    }
+    const list = Array.isArray(data) ? data
+      : (data && Array.isArray(data.items) ? data.items : null);
+    if (!list) return { ok: false, error: '文件中没有额度数组' };
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
+      if (!it || typeof it !== 'object' || Array.isArray(it) || typeof it.name !== 'string') {
+        return { ok: false, error: '第 ' + (i + 1) + ' 条缺少字符串类型的 name 字段' };
+      }
+    }
+    return { ok: true, items: assignMissingIds(sanitizeItems(list)) };
+  }
+
+  // ---- 预置数据与本地存储序列化 ----
+  const SEED_ITEMS = [
+    { id: 'seed-kiro-pro', name: 'Kiro Pro 月度额度', source: 'official', unit: '积分',
+      total: 649, used: 165.67, resetType: 'monthly', resetDay: 1,
+      expiresAt: null, timeZone: null, status: '', note: '', unstable: false },
+    { id: 'seed-kiro-trial', name: 'Kiro Trial 赠送', source: 'official', unit: '积分',
+      total: 500, used: 0, resetType: 'none', resetDay: null,
+      expiresAt: '2027-11-12T00:00', timeZone: null, status: '',
+      note: '过期日期为大致时间', unstable: false },
+    { id: 'seed-kiroween', name: 'Kiro Kiroween 活动积分', source: 'official', unit: '积分',
+      total: 4000, used: 0, resetType: 'none', resetDay: null,
+      expiresAt: '2026-12-31T23:59', timeZone: 'America/Los_Angeles', status: '',
+      note: '', unstable: false },
+    { id: 'seed-tg-gpt', name: 'TG 第三方 GPT 额度', source: 'relay', unit: '美元',
+      total: 5000, used: null, resetType: 'none', resetDay: null,
+      expiresAt: null, timeZone: null, status: '',
+      note: '不稳定，优先消耗', unstable: true },
+    { id: 'seed-amd-tokenlab', name: 'AMD TokenLab', source: 'official', unit: '',
+      total: null, used: null, resetType: 'daily', resetDay: null,
+      expiresAt: null, timeZone: null, status: '待接入', note: '', unstable: false }
+  ];
+
+  function serializeStored(items) {
+    return JSON.stringify({ schemaVersion: SCHEMA_VERSION, items: items });
+  }
+
+  // 解析失败、schemaVersion 不是 1 或 items 不是数组时返回 null
+  function parseStored(text) {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { return null; }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    if (data.schemaVersion !== SCHEMA_VERSION || !Array.isArray(data.items)) return null;
+    return sanitizeItems(data.items);
+  }
+
+  globalThis.QuotaCore = {
+    SEED_ITEMS: SEED_ITEMS,
+    parseStored: parseStored,
+    serializeStored: serializeStored,
+    findForbiddenField: findForbiddenField,
+    serializeExport: serializeExport,
+    assignMissingIds: assignMissingIds,
+    validateImport: validateImport,
+    applyForm: applyForm,
+    removeItem: removeItem,
+    logUsage: logUsage,
+    validateForm: validateForm,
+    parsePositiveNumber: parsePositiveNumber,
+    isAdviceEligible: isAdviceEligible,
+    remainingPhrase: remainingPhrase,
+    buildAdvice: buildAdvice,
+    buildCardModel: buildCardModel,
+    compareItems: compareItems,
+    groupAndSort: groupAndSort,
+    remaining: remaining,
+    progressRatio: progressRatio,
+    nextMonthlyReset: nextMonthlyReset,
+    effectiveExpiryMs: effectiveExpiryMs,
+    expiryState: expiryState,
+    formatCountdown: formatCountdown,
+    localTimeZone: localTimeZone,
+    tzOffsetMs: tzOffsetMs,
+    zonedWallTimeToUtc: zonedWallTimeToUtc,
+    utcToZonedWallTime: utcToZonedWallTime,
+    parseWallTime: parseWallTime,
+    formatInZone: formatInZone,
+    daysInMonth: daysInMonth,
+    STORAGE_KEY: STORAGE_KEY,
+    SCHEMA_VERSION: SCHEMA_VERSION,
+    SOON_MS: SOON_MS,
+    BEIJING_TZ: BEIJING_TZ,
+    ITEM_FIELDS: ITEM_FIELDS,
+    FORBIDDEN_SUBSTRINGS: FORBIDDEN_SUBSTRINGS,
+    round2: round2,
+    isForbiddenKey: isForbiddenKey,
+    isValidTimeZone: isValidTimeZone,
+    sanitizeItem: sanitizeItem,
+    sanitizeItems: sanitizeItems
+  };
+})();
+</script>
+<script id="quota-ui">
+(function () {
+  'use strict';
+  const Q = globalThis.QuotaCore;
+
+  const state = { items: [], editingId: null, storageOk: true };
+
+  // 真实 localStorage 存储；不可用或写入失败时进入内存模式（storageOk = false）
+  const Storage = {
+    load: function () {
+      let ls;
+      let raw;
+      try {
+        ls = globalThis.localStorage;
+        raw = ls.getItem(Q.STORAGE_KEY);
+      } catch (e) {
+        state.storageOk = false;
+        return Q.sanitizeItems(Q.SEED_ITEMS);
+      }
+      if (raw === null) {
+        const seed = Q.sanitizeItems(Q.SEED_ITEMS);
+        Storage.save(seed);
+        return seed;
+      }
+      const parsed = Q.parseStored(raw);
+      if (parsed !== null) return parsed;
+
+      // 数据损坏：先备份原文，再写入预置数据
+      const backupKey = Q.STORAGE_KEY + '.corrupt-' + Date.now();
+      let backedUp = true;
+      try {
+        ls.setItem(backupKey, raw);
+      } catch (e) {
+        backedUp = false;
+        state.storageOk = false;
+      }
+      const seed = Q.sanitizeItems(Q.SEED_ITEMS);
+      Storage.save(seed);
+      pendingToast = backedUp
+        ? { text: '本地数据已损坏，原文已备份到 ' + backupKey + '，已恢复预置数据', kind: 'error' }
+        : { text: '本地数据已损坏且无法备份，已恢复预置数据', kind: 'error' };
+      return seed;
+    },
+    save: function (items) {
+      try {
+        globalThis.localStorage.setItem(Q.STORAGE_KEY, Q.serializeStored(items));
+      } catch (e) {
+        state.storageOk = false;
+      }
+    }
+  };
+  let pendingToast = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, className, text) {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  let toastTimer = null;
+  function showToast(text, kind) {
+    const t = $('toast');
+    if (!t) return;
+    t.textContent = text;
+    t.className = 'toast' + (kind ? ' ' + kind : '');
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 4000);
+  }
+
+  function stat(label, value) {
+    const d = el('div', 'stat');
+    d.appendChild(el('span', 'stat-label', label));
+    d.appendChild(el('span', 'stat-value', value));
+    return d;
+  }
+
+  function actionButton(text, action, id, className) {
+    const b = el('button', className || '', text);
+    b.type = 'button';
+    b.dataset.action = action;
+    b.dataset.id = id;
+    return b;
+  }
+
+  function buildCard(item, nowMs) {
+    const m = Q.buildCardModel(item, nowMs);
+    const expired = Q.expiryState(Q.effectiveExpiryMs(item, nowMs), nowMs) === 'expired';
+    const card = el('article', 'card' + (item.source === 'relay' ? ' relay' : '') + (expired ? ' expired' : ''));
+    card.dataset.id = item.id;
+
+    const head = el('div', 'card-head');
+    head.appendChild(el('h3', 'card-title', m.name));
+    head.appendChild(el('span', 'source' + (item.source === 'relay' ? ' relay' : ''), m.sourceLabel));
+    card.appendChild(head);
+
+    if (m.badges.length) {
+      const badges = el('div', 'badges');
+      m.badges.forEach(function (b) {
+        const cls = b === '快过期' ? 'badge warn' : (b === '不稳定' ? 'badge danger' : 'badge');
+        badges.appendChild(el('span', cls, b));
+      });
+      card.appendChild(badges);
+    }
+
+    const stats = el('div', 'stats');
+    stats.appendChild(stat('总额', m.totalText));
+    stats.appendChild(stat('已用', m.usedText));
+    stats.appendChild(stat('剩余', m.remainingText));
+    card.appendChild(stats);
+
+    if (m.progress !== null) {
+      const bar = el('div', 'progress' + (m.progress >= 0.9 ? ' high' : ''));
+      bar.setAttribute('role', 'progressbar');
+      bar.setAttribute('aria-valuemin', '0');
+      bar.setAttribute('aria-valuemax', '100');
+      bar.setAttribute('aria-valuenow', String(Math.round(m.progress * 100)));
+      bar.setAttribute('aria-label', '已用比例');
+      const fill = document.createElement('span');
+      fill.style.width = (m.progress * 100).toFixed(1) + '%';
+      bar.appendChild(fill);
+      card.appendChild(bar);
+    }
+
+    const expiry = el('div', 'expiry');
+    m.expiryLines.forEach(function (line) {
+      expiry.appendChild(el('div', '', line));
+    });
+    expiry.appendChild(el('div', 'countdown', m.countdownText));
+    card.appendChild(expiry);
+
+    if (m.note) card.appendChild(el('p', 'note', m.note));
+
+    const actions = el('div', 'card-actions');
+    const input = el('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.placeholder = '用量';
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', '记一笔用量：' + m.name);
+    input.dataset.role = 'usage-input';
+    input.dataset.id = item.id;
+    actions.appendChild(input);
+    actions.appendChild(actionButton('记一笔', 'log', item.id));
+    actions.appendChild(actionButton('编辑', 'edit', item.id));
+    actions.appendChild(actionButton('删除', 'delete', item.id, 'danger'));
+    card.appendChild(actions);
+
+    return card;
+  }
+
+  // 重绘前记录各卡片输入框内容与焦点，重绘后按 data-id 恢复
+  function captureInputs() {
+    const values = {};
+    document.querySelectorAll('input[data-role="usage-input"]').forEach(function (inp) {
+      if (inp.value !== '') values[inp.dataset.id] = inp.value;
+    });
+    const a = document.activeElement;
+    let focus = null;
+    if (a && a.matches && a.matches('input[data-role="usage-input"]')) {
+      focus = { id: a.dataset.id, start: a.selectionStart, end: a.selectionEnd };
+    }
+    return { values: values, focus: focus };
+  }
+
+  function restoreInputs(saved) {
+    document.querySelectorAll('input[data-role="usage-input"]').forEach(function (inp) {
+      if (Object.prototype.hasOwnProperty.call(saved.values, inp.dataset.id)) {
+        inp.value = saved.values[inp.dataset.id];
+      }
+    });
+    if (saved.focus) {
+      const target = Array.prototype.find.call(
+        document.querySelectorAll('input[data-role="usage-input"]'),
+        function (inp) { return inp.dataset.id === saved.focus.id; });
+      if (target) {
+        target.focus();
+        try { target.setSelectionRange(saved.focus.start, saved.focus.end); } catch (e) { /* 忽略 */ }
+      }
+    }
+  }
+
+  function render() {
+    const nowMs = Date.now();
+    const groups = Q.groupAndSort(state.items, nowMs);
+    const saved = captureInputs();
+
+    $('grid-main').replaceChildren.apply($('grid-main'),
+      groups.main.map(function (it) { return buildCard(it, nowMs); }));
+    $('grid-daily').replaceChildren.apply($('grid-daily'),
+      groups.daily.map(function (it) { return buildCard(it, nowMs); }));
+
+    $('section-daily').hidden = groups.daily.length === 0;
+    $('advice').textContent = Q.buildAdvice(state.items, nowMs).text;
+    $('storage-warning').hidden = state.storageOk;
+    restoreInputs(saved);
+  }
+
+  function commit(nextItems) {
+    state.items = Q.sanitizeItems(nextItems);
+    Storage.save(state.items);
+    render();
+  }
+
+  // ---- 模态表单：新增 / 编辑 ----
+  const form = { mode: 'add' };
+
+  function setUnknownState(checkId, inputId) {
+    const input = $(inputId);
+    const unknown = $(checkId).checked;
+    input.disabled = unknown;
+    if (unknown) input.value = '';
+  }
+
+  function syncResetDayVisibility() {
+    $('field-reset-day').hidden = $('f-reset-type').value !== 'monthly';
+  }
+
+  function showFormError(lines) {
+    document.querySelector('#item-form .form-error').textContent = lines.join('\n');
+  }
+
+  function numToField(n) { return typeof n === 'number' ? String(n) : ''; }
+
+  function fillForm(item) {
+    const it = item || {};
+    $('f-name').value = it.name || '';
+    $('f-source').value = it.source === 'relay' ? 'relay' : 'official';
+    $('f-unit').value = it.unit || '';
+    const totalUnknown = item ? it.total === null : false;
+    const usedUnknown = item ? it.used === null : false;
+    $('f-total-unknown').checked = totalUnknown;
+    $('f-total').value = totalUnknown ? '' : numToField(it.total);
+    $('f-used-unknown').checked = usedUnknown;
+    $('f-used').value = usedUnknown ? '' : (item ? numToField(it.used) : '0');
+    $('f-reset-type').value = it.resetType || 'none';
+    $('f-reset-day').value = it.resetDay ? String(it.resetDay) : '';
+    $('f-expires').value = it.expiresAt || '';
+    $('f-timezone').value = it.timeZone || '';
+    $('f-status').value = it.status || '';
+    $('f-note').value = it.note || '';
+    $('f-unstable').checked = Boolean(it.unstable);
+    setUnknownState('f-total-unknown', 'f-total');
+    setUnknownState('f-used-unknown', 'f-used');
+    syncResetDayVisibility();
+    showFormError([]);
+  }
+
+  function openForm(mode, id) {
+    let item = null;
+    if (mode === 'edit') {
+      item = state.items.find(function (it) { return it.id === id; }) || null;
+      if (!item) return;
+      state.editingId = id;
+      form.mode = 'edit';
+      $('form-title').textContent = '编辑额度';
+    } else {
+      state.editingId = null;
+      form.mode = 'add';
+      $('form-title').textContent = '新增额度';
+    }
+    fillForm(item);
+    const dlg = $('form-dialog');
+    if (!dlg.open) dlg.showModal();
+    $('f-name').focus();
+  }
+
+  function closeForm() {
+    const dlg = $('form-dialog');
+    if (dlg.open) dlg.close();
+    state.editingId = null;
+  }
+
+  function readForm() {
+    return {
+      name: $('f-name').value,
+      source: $('f-source').value,
+      unit: $('f-unit').value,
+      total: $('f-total').value,
+      totalUnknown: $('f-total-unknown').checked,
+      used: $('f-used').value,
+      usedUnknown: $('f-used-unknown').checked,
+      resetType: $('f-reset-type').value,
+      resetDay: $('f-reset-day').value,
+      expiresAt: $('f-expires').value,
+      timeZone: $('f-timezone').value,
+      status: $('f-status').value,
+      note: $('f-note').value,
+      unstable: $('f-unstable').checked
+    };
+  }
+
+  function genId() {
+    if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
+      return globalThis.crypto.randomUUID();
+    }
+    return 'item-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
+
+  function onFormSubmit(ev) {
+    ev.preventDefault();
+    const result = Q.validateForm(readForm());
+    if (!result.ok) {
+      showFormError(result.errors);
+      return;
+    }
+    const next = Q.applyForm(state.items, result.value, form.mode, state.editingId, genId());
+    commit(next);
+    closeForm();
+  }
+
+  function findItem(id) {
+    return state.items.find(function (it) { return it.id === id; }) || null;
+  }
+
+  function onDelete(id) {
+    const item = findItem(id);
+    if (!item) return;
+    if (!confirm('确定删除「' + item.name + '」？')) return;
+    commit(Q.removeItem(state.items, id));
+  }
+
+  function cardErrorBox(card) {
+    let box = card.querySelector('.card-error');
+    if (!box) {
+      box = el('div', 'card-error');
+      box.setAttribute('role', 'alert');
+      const actions = card.querySelector('.card-actions');
+      if (actions) actions.appendChild(box); else card.appendChild(box);
+    }
+    return box;
+  }
+
+  function onLogUsage(id, card) {
+    const item = findItem(id);
+    if (!item || !card) return;
+    const input = card.querySelector('input[data-role="usage-input"]');
+    const box = cardErrorBox(card);
+    const r = Q.parsePositiveNumber(input ? input.value : '');
+    if (!r.ok) {
+      box.textContent = r.error;
+      return;
+    }
+    box.textContent = '';
+    const next = Q.logUsage(item, r.value);
+    commit(state.items.map(function (it) { return it.id === id ? next : it; }));
+  }
+
+  function onGridClick(ev) {
+    const btn = ev.target.closest ? ev.target.closest('button[data-action]') : null;
+    if (!btn) return;
+    const id = btn.dataset.id;
+    switch (btn.dataset.action) {
+      case 'edit': openForm('edit', id); break;
+      case 'delete': onDelete(id); break;
+      case 'log': onLogUsage(id, btn.closest('.card')); break;
+      default: break;
+    }
+  }
+
+  function onGridKeydown(ev) {
+    if (ev.key !== 'Enter' || ev.isComposing) return;
+    const t = ev.target;
+    if (!t || !t.matches || !t.matches('input[data-role="usage-input"]')) return;
+    ev.preventDefault();
+    onLogUsage(t.dataset.id, t.closest('.card'));
+  }
+
+  // ---- 导出 / 导入 ----
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function onExport() {
+    const now = new Date();
+    const text = Q.serializeExport(state.items, now.getTime());
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ai-quota-' + now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function onImportFile(ev) {
+    const input = ev.target;
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      input.value = '';
+      const r = Q.validateImport(String(reader.result));
+      if (!r.ok) {
+        showToast('导入失败：' + r.error, 'error');
+        return;
+      }
+      if (!confirm('将用文件中的 ' + r.items.length + ' 条额度替换当前全部数据（不合并），确定导入？')) return;
+      commit(r.items);
+      showToast('已导入 ' + r.items.length + ' 条额度', 'ok');
+    };
+    reader.onerror = function () {
+      input.value = '';
+      showToast('读取文件失败', 'error');
+    };
+    reader.readAsText(file);
+  }
+
+  function bindForm() {
+    $('btn-export').addEventListener('click', onExport);
+    $('file-import').addEventListener('change', onImportFile);
+    $('btn-add').addEventListener('click', function () { openForm('add'); });
+    $('btn-cancel').addEventListener('click', closeForm);
+    $('item-form').addEventListener('submit', onFormSubmit);
+    $('f-reset-type').addEventListener('change', syncResetDayVisibility);
+    $('f-total-unknown').addEventListener('change', function () { setUnknownState('f-total-unknown', 'f-total'); });
+    $('f-used-unknown').addEventListener('change', function () { setUnknownState('f-used-unknown', 'f-used'); });
+    $('form-dialog').addEventListener('close', function () { state.editingId = null; });
+    $('grid-main').addEventListener('click', onGridClick);
+    $('grid-daily').addEventListener('click', onGridClick);
+    $('grid-main').addEventListener('keydown', onGridKeydown);
+    $('grid-daily').addEventListener('keydown', onGridKeydown);
+  }
+
+  function start() {
+    state.items = Storage.load();
+    bindForm();
+    render();
+    if (pendingToast) { showToast(pendingToast.text, pendingToast.kind); pendingToast = null; }
+    // 定时刷新：render 只重绘卡片区、横幅和存储警告，不触碰 <dialog> 内的表单，因此不会打断输入
+    setInterval(render, 60_000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') render();
+    });
+  }
+
+  // 供后续任务（10.3–10.6、11.x、自测）使用
+  globalThis.QuotaUI = { state: state, Storage: Storage, commit: commit, render: render, showToast: showToast };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>
+<script id="quota-selftest">
+</script>
+</body>
+</html>

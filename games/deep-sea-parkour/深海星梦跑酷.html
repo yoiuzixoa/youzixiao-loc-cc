@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>深海星梦 · 跑酷</title>
+    <meta name="theme-color" content="#071b4b" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="game-shell" aria-label="深海星梦横版跑酷游戏">
+      <canvas id="game" width="1280" height="720" aria-label="游戏画布"></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <section id="start-panel" class="panel start-panel" aria-live="polite">
+        <div class="eyebrow">OCEAN DREAMS · RUN 01</div>
+        <h1>深海星梦<span>跑酷</span></h1>
+        <p class="tagline">跃过潮汐，追上星光</p>
+        <div class="control-strip">
+          <span><b>W</b><b>↑</b><b>空格</b> 跳跃 / 二段跳 / 长按滑翔</span>
+          <span><b>S</b><b>↓</b> 长按滑铲</span>
+          <span>道具：<b>M</b> 磁铁吸币 8 秒 · <b>D</b> 冲刺无敌 3.5 秒</span>
+          <span><b>P</b> 暂停&nbsp;&nbsp; <b>F</b> 全屏</span>
+        </div>
+        <div class="option-row">
+          <label for="shake-range">镜头晃动</label><input id="shake-range" type="range" min="0" max="100" value="58" aria-label="镜头晃动强度" />
+          <label class="flash-option"><input id="reduce-flash" type="checkbox" />减少闪光</label>
+        </div>
+        <button id="start-btn" class="primary-btn" type="button">开始奔跑 <span>→</span></button>
+        <div class="hint">收集 250 枚普通金币，点亮 8 秒超级奖励</div>
+      </section>
+
+      <section id="pause-panel" class="panel pause-panel hidden" aria-live="polite">
+        <div class="eyebrow">PAUSED</div>
+        <h2>潮汐暂歇</h2>
+        <p>按 <b>P</b> 或点击按钮继续</p>
+        <button id="resume-btn" class="primary-btn" type="button">继续奔跑 <span>→</span></button>
+      </section>
+
+      <section id="gameover-panel" class="panel gameover-panel hidden" aria-live="polite">
+        <div class="eyebrow">RUN COMPLETE</div>
+        <h2>星光熄灭了</h2>
+        <p id="gameover-copy">准备好再来一次吗？</p>
+        <div id="final-score" class="final-score">0</div>
+        <div class="final-label">最终分数</div>
+        <button id="restart-btn" class="primary-btn" type="button">重新奔跑 <span>↻</span></button>
+      </section>
+
+      <button id="pause-btn" class="pause-btn hidden" type="button" aria-label="暂停">Ⅱ</button>
+      <div class="touch-controls" aria-label="触屏操作">
+        <button id="touch-jump" type="button" aria-label="跳跃">跳</button>
+        <button id="touch-slide" type="button" aria-label="按住滑铲">滑</button>
+      </div>
+      <div id="loading" class="loading">正在唤醒潮汐…</div>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>
