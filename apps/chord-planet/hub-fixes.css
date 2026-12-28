@@ -1,0 +1,26 @@
+:root{--muted:#575971;--violet:#5844bd}
+body button:not(.key){min-width:40px;min-height:40px}
+body button:focus-visible{outline:3px solid #4335ad;outline-offset:2px;box-shadow:0 0 0 2px white}
+body .key:focus-visible{outline-offset:-4px}
+body .black:focus-visible,.sidebar button:focus-visible{outline-color:#ffde77;outline-offset:-4px}
+.lesson-link .tiny,.side-note,.side-label{color:#b8bbce}
+.xp-pill em{color:#885800}
+.stage-hint,.note-info,.piano-foot,.concept .micro,.challenge-label,.challenge-count,.tries,.day,.bottom-nav button:not(.active){color:var(--muted);font-size:12px}
+.key.white .key-label{color:#494963;font-size:11px}
+.key.black .key-label{color:white}
+.piano-foot{gap:6px;flex-wrap:wrap}
+@media(max-width:480px){
+ .main{padding-inline:10px}
+ .stage-wrap{padding-inline:5px}
+ .stage{padding-inline:5px}
+ .piano-shell{padding:4px}
+ .piano{height:118px;gap:2px}
+ .key.black{width:min(40px,11.7%);height:60%}
+ .piano-foot{padding-inline:6px}
+ .piano-foot span:nth-child(2){display:none}
+ .challenge-bottom{flex-wrap:wrap}
+ .stage-top{padding-inline:6px}
+}
+
+.key.white{background-color:white}
+@media(min-width:385px) and (max-width:480px){.key.black{width:40px}}

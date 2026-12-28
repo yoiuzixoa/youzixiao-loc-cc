@@ -453,6 +453,9 @@ body[data-stage][data-reward-theme="sunset"]{--paper:#faf7f3;--ink:#53392f;--for
 @media print{.reward-header-button{display:none}}
 
 </style>
+<!-- hub:begin -->
+<script defer src="../../back-nav.js"></script>
+<!-- hub:end -->
 </head>
 <body>
   <a href="#main-content" class="skip-link">跳到主要内容</a>
@@ -2634,10 +2637,7 @@ setInterval(()=>{if(data&&state&&!document.hidden&&!modal.open&&['home','review'
 
 async function initialize() {
  try {
-   [data,stageContent]=await Promise.all([
-     globalThis.__WORD_ADVENTURE_VOCAB__??fetch('./data/vocabulary.json').then(response=>{if(!response.ok)throw new Error('词库读取失败');return response.json();}),
-     globalThis.__WORD_ADVENTURE_STAGE_CONTENT__??fetch('./data/stage-content.json').then(response=>{if(!response.ok)throw new Error('分龄课程读取失败');return response.json();})
-   ]);
+   data=globalThis.__WORD_ADVENTURE_VOCAB__; stageContent=globalThis.__WORD_ADVENTURE_STAGE_CONTENT__;
    const merged=new Map(data.words.map(w=>[w.id,{...w,tracks:[...w.tracks]}]));
    for(const word of stageContent.words){
      const old=merged.get(word.id),memberships=[...(word.stageTags?.includes('preschool')?['early']:[]),...(word.stageTags?.includes('primary')?['primary']:[]),...(word.stageTags?.includes('adult')?['practical']:[])];
@@ -2657,7 +2657,7 @@ async function initialize() {
    state=activeLearner().state;
    currentView=['home','library','review','records','plan','stage-progress','speaking','rewards'].includes(location.hash.slice(1))?location.hash.slice(1):'home';
    if(!activeLearner().onboarded)showSetup('edit');else render();
-   if('serviceWorker' in navigator&&['http:','https:'].includes(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
    window.render_game_to_text=()=>{const c=context();return JSON.stringify({view:currentView,learnerId:c.learner.id,learnerName:c.learner.name,stageId:c.learner.stageId,routeId:c.learner.routeId,learners:workspace.learners.map(l=>({id:l.id,name:l.name,stageId:l.stageId,routeId:l.routeId,logs:l.id===c.learner.id?state.logs.length:l.state.logs.length})),track:state.settings.track,program:{targetWords:c.program.targetWords,wordScope:c.program.wordScope,scopeLabel:c.program.scopeLabel,allWords:c.program.allWordIds.length,tiers:c.program.tiers.map(t=>({id:t.id,count:t.count})),modes:c.program.modes,dailyNew:state.settings.dailyNew,effectiveDailyNew:c.effectiveDailyNew,dailyMinutes:state.settings.dailyMinutes,sessionSize:c.program.sessionSize},mastery:c.mastery,learned:Object.keys(state.progress).length,due:c.due.length,logs:state.logs.length,speakingLogs:(state.speakingLogs||[]).length,xp:state.xp,rewards:{balance:c.rewards.balance,earned:c.rewards.earned,spent:c.rewards.spent,equipped:c.rewards.equipped,owned:c.rewards.owned,todayPoints:c.rewards.todayPoints},session:state.session?{mode:state.session.mode,index:state.session.index,total:state.session.total,wordId:state.session.queue[state.session.index]?.id,revealed:ui.study.revealed,answered:ui.study.answered}:null});};
  } catch(error){app.innerHTML=`<div class="boot-screen"><span class="boot-sprout">W</span><h1>还差一步，打开单词世界</h1><p class="muted">${esc(error.message)}</p><p style="max-width:460px;text-align:center;padding:0 25px">请双击“词间漫游.html”单文件版，或运行源码文件夹中的“启动应用.cmd”后打开浏览器地址。</p><button class="btn btn-primary" onclick="location.reload()">重新加载</button></div>`;console.error(error);}
 }

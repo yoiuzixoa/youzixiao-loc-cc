@@ -1,0 +1,40 @@
+body{min-width:0}
+.app{--sub:#435e55;--strong:#135c4c}
+.app.dark{--sub:#bdd3cc;--strong:#90e4cd;color-scheme:dark}
+.app :is(button,input:not([type=checkbox]),select){min-height:40px;min-width:40px}
+.app .icon-button{justify-content:center;align-items:center}
+.app :is(a,input,select,textarea,button):focus-visible{outline:3px solid var(--strong);outline-offset:-3px}
+.app .brand-mark,.app .button.primary{background:#176653}
+.app :is(.side-label,.brand span,.dataset-item em,.local-status,.eyebrow,.metric span,.metric small,.panel p,.board-toolbar p,.insight span,.insight small,.chart-axis,.chart-bar-wrap span,.health-row span,.health-row em,.table-wrap th,.table-wrap th small,.cleanup-grid label,.profile-stats span,.distribution span,.kpi-preview span,.board-bar-wrap span,.pie-preview span,.sql-footer,.sheet-switch,.table-note,.empty-cell,.histogram-axis,.chart-empty,.plot-axis,.widget-empty,.board-empty,.dataset-remove){color:var(--sub);font-size:12px}
+.app :is(.health-score,.text-button){color:var(--strong)}
+.app .metric small.warning{color:#904019}
+.app.dark .metric small.warning{color:#ffca94}
+.app :is(.panel-tag,.type-pill){color:#185948;font-size:12px}
+.app .type-pill.number{color:#784114}.app .type-pill.date{color:#294d78}
+.app input::placeholder{color:var(--sub);opacity:1}
+.app .dataset-row.removable .dataset-item{padding-right:48px}
+.sidebar{overflow-y:auto;max-height:100dvh}
+@media(max-width:900px){
+ .sidebar{max-height:none;overflow:visible;padding:12px}
+ .sidebar .brand{margin-bottom:10px}
+ .side-section:not(.datasets){display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ .side-section:not(.datasets) .side-label{display:none}
+ .sidebar .side-section{margin-bottom:4px}
+ .sidebar-bottom{display:flex;align-items:center;flex-wrap:wrap}
+ .sidebar-bottom .nav-item{width:auto}.local-status{margin-left:auto}
+ .datasets .side-label{margin:0}
+ .dataset-remove{opacity:1}
+ .app .dataset-item{min-width:135px}
+ .app .button{white-space:nowrap}
+ .app .search input,.app .filter-control select{font-size:16px;min-width:0}
+ .app :is(.panel,.search,.filter-control,.field-row,.widget-config,.board-widget){min-width:0;max-width:100%}
+ .app :is(.field-row,.widget-config,.panel-head,.chart-config,.board-toolbar,.sql-footer){flex-wrap:wrap}
+ .app .table-wrap{overscroll-behavior-x:contain}
+}
+
+@media(max-width:900px){
+ .app .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+ .app .toolbar .search{flex:1 0 100%;width:100%;min-height:44px}
+ .app .toolbar .filter-control{flex:1;min-width:160px}
+ .app .filter-control select{max-width:46%;text-overflow:ellipsis}
+}

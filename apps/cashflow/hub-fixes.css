@@ -1,0 +1,18 @@
+body{--color-brass-dark:#795515;--color-emerald-gain:#116343;--color-rose-loss:#9c322a}
+body :is(input,select,button){min-height:42px;min-width:42px}
+body :is(input,button,select,a):focus-visible{outline:3px solid #16498b;outline-offset:2px;box-shadow:0 0 0 2px #fff}
+body .text-amber-600{color:#834400}
+body .text-rose-600{color:#993229}
+@media(max-width:640px){
+ body input:not([type=checkbox]){font-size:16px}
+ body :is(h2,h3) :is(span,em).rounded-full{white-space:nowrap}
+ button .truncate{white-space:normal;overflow-wrap:anywhere}
+ body button{touch-action:manipulation}
+}
+
+body .parchment-card .text-amber-warn{color:#874300}
+body .parchment-card .text-terracotta{color:#a3352a}
+body .parchment-card .rounded-full.tabular-nums{white-space:nowrap}
+body .felt-surface .text-brass:not(.parchment-card *){color:#ecc66d}
+body .text-parchment\/40{color:#c6c7bc}
+body .from-brass.to-\[\#D8AC4B\]{background-color:#c89b3c}

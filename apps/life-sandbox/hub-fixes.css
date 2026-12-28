@@ -1,0 +1,12 @@
+body{--color-muted:#506279;--color-amber:#965113}
+body :is(button,select,input:not([type=checkbox])){min-height:40px;min-width:40px}
+body :is(button,input,select,a):focus-visible{outline:3px solid #2255ae;outline-offset:2px;box-shadow:0 0 0 2px white}
+@media(max-width:640px){
+ body input[type=number]{font-size:16px}
+ button .truncate{white-space:normal;overflow-wrap:anywhere;text-align:left}
+ button{touch-action:manipulation}
+}
+
+body .text-muted{color:#506279}
+body .text-amber{color:#965113}
+body input:not([type=checkbox]):not([type=range]){min-height:40px}

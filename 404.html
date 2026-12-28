@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>404 · 找不到作品 | youzixiao</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/hub.css">
+  <meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+  <script>
+    // 首屏渲染前同步应用已保存主题，避免明暗闪烁
+    (function () {
+      try {
+        var saved = localStorage.getItem("yzx_theme");
+        var preferDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = /^(light|dark)$/.test(saved) ? saved : (preferDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <main class="missing">
+    <div>      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <path d="M14 17.5h7M17.5 14v7"/>
+          </svg>
+        </span>
+        <span>youzixiao</span>
+        <span class="brand-domain">/ 作品目录</span>
+      </a>
+
+
+      <p>404 / 页面不存在</p>
+      <h1>找不到这个页面</h1>
+      <p>链接可能已经变更。回到目录，按作品名或关键词搜索。</p>
+      <a class="reset-btn" href="/">← 返回作品目录</a>
+    </div>
+  </main>
+</body>
+</html>
